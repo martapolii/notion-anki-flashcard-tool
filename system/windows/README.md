@@ -92,6 +92,25 @@ The Answer Text property supplies the back. Use Notion's inline **bold** formatt
 
 This rendering applies only to cards whose resolved deck is `course::Week 7`, `course::Week 8`, or `course::Week 9`. Other weeks keep their existing field rendering. The normal `Imported` check still preserves Anki field edits; marking a card `Ready` replaces its Front and Back from Notion, including the formatting. Check any card whose Anki wording differs from Notion before marking it `Ready`, especially quiz questions and software demos.
 
+### MathJax formulas in answers
+
+In the Notion **Answer** property, write the answer in plain language first.
+On a new line, add the formula as text between Anki's display MathJax
+delimiters `\[` and `\]`. Keep both parts so the answer is readable even if
+typesetting fails.
+
+```text
+CPI = earned value divided by actual cost.
+
+\[\text{Cost performance index} = \frac{\text{Earned value}}{\text{Actual cost}}\]
+```
+
+Use a single backslash before TeX commands and write a literal percent sign
+as `\%` inside the formula. The Windows importer reads the Answer's rich-text
+segments in order and keeps each equation together, including across segment
+boundaries and line breaks. Anki renders the equation on the card back.
+Preview the back in Anki to check both the written answer and the formula.
+
 ## Automatic scheduling
 
 Open PowerShell **as the Windows account that should own the task**. If registration reports **Access is denied**, reopen PowerShell with **Run as administrator** and run these commands from the repository:

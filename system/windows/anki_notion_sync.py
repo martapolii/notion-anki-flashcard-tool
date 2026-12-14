@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from typing import Any, Callable
 
-from card_formatting import render_answer, render_front
+from card_formatting import DISPLAY_MATH, render_answer, render_front
 from deck_naming import normalized_deck_name
 
 
@@ -178,6 +178,12 @@ def card_from_page(page: dict[str, Any]) -> dict[str, Any]:
         question = render_front(question, emphasis)
         answer_property = page.get("properties", {}).get(os.getenv("NOTION_ANSWER_PROPERTY", "Answer"), {})
         answer = render_answer(answer_property.get("rich_text") or [])
+    elif DISPLAY_MATH.search(answer):
+        answer_property = page.get("properties", {}).get(os.getenv("NOTION_ANSWER_PROPERTY", "Answer"), {})
+        answer_segments = (
+            answer_property.get("rich_text") or answer_property.get("title") or [{"plain_text": answer}]
+        )
+        answer = render_answer(answer_segments)
     return {"page_id": page["id"], "front": question, "back": answer,
             "deck": deck, "week": week, "tags": tags}
 

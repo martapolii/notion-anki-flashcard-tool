@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 
 LIST_MARKER = re.compile(r"^\s*(?:(?P<bullet>[-•])|(?P<number>\d+[.)]))\s+")
+DISPLAY_MATH = re.compile(r"\\\[(?:[^\\]|\\.)*?\\\]", re.DOTALL)
 
 
 def render_front(question: str, emphasis: str = "") -> str:
@@ -40,7 +41,7 @@ def render_front(question: str, emphasis: str = "") -> str:
 
 
 def _lines(rich_text: list[dict[str, Any]]) -> list[list[tuple[str, bool, str | None]]]:
-    lines: list[list[tuple[str, bool, str | None]]] = [[]]
+    chars: list[tuple[str, bool, str | None]] = []
     for segment in rich_text:
         value = segment.get("plain_text")
         if value is None:
@@ -49,11 +50,26 @@ def _lines(rich_text: list[dict[str, Any]]) -> list[list[tuple[str, bool, str | 
         href = segment.get("href") or ((segment.get("text") or {}).get("link") or {}).get("url")
         if href and urlsplit(href).scheme not in {"http", "https", "mailto"}:
             href = None
-        for character in value:
-            if character == "\n":
+        chars.extend((character, bold, href) for character in value)
+
+    lines: list[list[tuple[str, bool, str | None]]] = [[]]
+
+    def append_prose(prose: list[tuple[str, bool, str | None]]) -> None:
+        for character in prose:
+            if character[0] == "\n":
                 lines.append([])
             else:
-                lines[-1].append((character, bold, href))
+                lines[-1].append(character)
+
+    # Match across segments before applying prose formatting. MathJax needs
+    # each expression in one text node, including any literal newlines.
+    text = "".join(character for character, _, _ in chars)
+    end = 0
+    for match in DISPLAY_MATH.finditer(text):
+        append_prose(chars[end:match.start()])
+        lines[-1].extend((character, False, None) for character in match.group())
+        end = match.end()
+    append_prose(chars[end:])
     return lines
 
 
